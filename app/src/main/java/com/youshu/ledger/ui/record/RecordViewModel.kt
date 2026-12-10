@@ -49,6 +49,8 @@ data class RecordUiState(
     val feeFen: Long = 0,
     /** 手续费方向：false = 支出（从转出账户扣），true = 收入（返现到转出账户）；存库 fee 带符号（收入为负） */
     val feeIncome: Boolean = false,
+    /** 手续费开关（仅转账）：关闭时不保存手续费 */
+    val feeEnabled: Boolean = false,
     val refunds: List<RefundRecordEntity> = emptyList(),
     val attachments: List<AttachmentEntity> = emptyList(),
     val accounts: List<AccountEntity> = emptyList(),
@@ -127,6 +129,8 @@ data class RecordDraft(
     val feeFen: Long = 0,
     /** 手续费方向：false = 支出（从转出账户扣），true = 收入（返现到转出账户）；存库 fee 带符号（收入为负） */
     val feeIncome: Boolean = false,
+    /** 手续费开关（仅转账） */
+    val feeEnabled: Boolean = false,
     val amountText: String = "",
     val pendingExpenseLinkIds: List<Long> = emptyList(),
     val pendingGroupId: Long? = null,
@@ -205,6 +209,7 @@ class RecordViewModel(
                         toAccountId = detail.transaction.toAccountId,
                         feeFen = kotlin.math.abs(detail.transaction.fee),
                         feeIncome = detail.transaction.fee < 0,
+                        feeEnabled = detail.transaction.fee != 0L,
                         refunds = detail.refunds,
                         attachments = detail.attachments,
                     )
@@ -229,6 +234,7 @@ class RecordViewModel(
                         ?.takeIf { id -> accounts.any { it.id == id } },
                     feeFen = draft.feeFen,
                     feeIncome = draft.feeIncome,
+                    feeEnabled = draft.feeEnabled,
                     pendingExpenseLinks = draft.pendingExpenseLinkIds.mapNotNull { txnRepo.getTransaction(it) },
                     pendingGroupId = draft.pendingGroupId,
                 )
@@ -260,6 +266,7 @@ class RecordViewModel(
                 toAccountId = s.toAccountId,
                 feeFen = s.feeFen,
                 feeIncome = s.feeIncome,
+                feeEnabled = s.feeEnabled,
                 amountText = amountInput.text,
                 pendingExpenseLinkIds = s.pendingExpenseLinks.map { it.id },
                 pendingGroupId = s.pendingGroupId,
@@ -299,7 +306,7 @@ class RecordViewModel(
     /** 切换类型时清空分类（收入/支出分类树不同） */
     fun setType(type: TxnType) {
         if (type == _ui.value.type) return
-        _ui.value = _ui.value.copy(type = type, categoryId = null, toAccountId = null, feeFen = 0, feeIncome = false)
+        _ui.value = _ui.value.copy(type = type, categoryId = null, toAccountId = null, feeFen = 0, feeIncome = false, feeEnabled = false)
         persistDraft()
     }
 
@@ -368,7 +375,7 @@ class RecordViewModel(
             categoryId = if (s.type == TxnType.TRANSFER) null else s.categoryId,
             accountId = s.accountId ?: return "请选择账户",
             toAccountId = if (s.type == TxnType.TRANSFER) s.toAccountId else null,
-            fee = if (s.type == TxnType.TRANSFER) {
+            fee = if (s.type == TxnType.TRANSFER && s.feeEnabled) {
                 if (s.feeIncome) -s.feeFen else s.feeFen
             } else 0,
             groupId = base?.groupId ?: s.pendingGroupId,

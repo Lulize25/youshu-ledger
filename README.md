@@ -7,7 +7,7 @@
 
 一个纯离线的安卓记账应用。核心特性：**余额从「启用日期 + 期初余额」起算，早于启用日期的补录流水只进报表、不动余额**。
 
-当前版本：**v1.7.11**。查看[全部 Releases](https://github.com/Lulize25/youshu-ledger/releases)或[版本更新记录](CHANGELOG.md)。
+当前版本：**v1.7.12**。查看[全部 Releases](https://github.com/Lulize25/youshu-ledger/releases)或[版本更新记录](CHANGELOG.md)。
 
 [下载最新版 APK](https://github.com/Lulize25/youshu-ledger/releases/latest)
 
@@ -97,6 +97,7 @@ git checkout v1.7.4   # 条目组加载修复、关联支出候选修复、账�
 git checkout v1.7.9   # 流水条目PPT改版（转账样式·两列余额）/ 下滑隐藏加号与合计 / 无子分类可添加二级分类 / 转账手续费可选收支·去掉关联流水
 git checkout v1.7.10  # 展开后备注原位显示完整内容（不下移）/ 转账手续费收支选择移入金额对话框
 git checkout v1.7.11  # 转账条目备注行改为显示手续费（支出/收入返现）
+git checkout v1.7.12  # 转账手续费增加开关（默认关闭，开启后设置金额与收支）
 ```
 
 v1.7.5–v1.7.9 的发布包和更新说明见 [GitHub Releases](https://github.com/Lulize25/youshu-ledger/releases)。

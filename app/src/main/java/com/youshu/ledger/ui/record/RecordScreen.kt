@@ -328,41 +328,57 @@ fun RecordScreen(
                     ) { id -> vm.update { it.copy(toAccountId = id) } }
                 }
                 Spacer(modifier = Modifier.height(8.dp))
-                // 手续费（可选）：点击弹对话框，在对话框内选择支出/收入；收入 = 返现到转出账户（存库 fee 为负）
-                OutlinedButton(onClick = { showFeeDialog = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        if (s.feeFen == 0L) "手续费（可选，点击设置）"
-                        else "手续费：${s.feeFen.toYuan()} 元（${if (s.feeIncome) "收入" else "支出"}，点击修改）",
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                if (showFeeDialog) {
-                    MoneyInputDialog(
-                        title = "手续费",
-                        initialFen = s.feeFen,
-                        extraContent = {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                FilterChip(
-                                    selected = !s.feeIncome,
-                                    onClick = { vm.update { it.copy(feeIncome = false) } },
-                                    label = { Text("支出（从转出账户扣除）", maxLines = 1) },
-                                    modifier = Modifier.weight(1f),
-                                )
-                                FilterChip(
-                                    selected = s.feeIncome,
-                                    onClick = { vm.update { it.copy(feeIncome = true) } },
-                                    label = { Text("收入（返现到转出账户）", maxLines = 1) },
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                        },
-                        onConfirm = { fen -> vm.update { it.copy(feeFen = fen) }; showFeeDialog = false },
-                        onDismiss = { showFeeDialog = false },
-                    )
+                // 手续费（可选）：开关控制；开启后点击按钮弹对话框，在对话框内选择支出/收入；收入 = 返现到转出账户（存库 fee 为负）
+                ExtensionSwitchRow(
+                    label = "手续费",
+                    checked = s.feeEnabled,
+                    onChange = { on ->
+                        vm.update {
+                            it.copy(
+                                feeEnabled = on,
+                                feeFen = if (on) it.feeFen else 0,
+                                feeIncome = if (on) it.feeIncome else false,
+                            )
+                        }
+                    },
+                )
+                if (s.feeEnabled) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    OutlinedButton(onClick = { showFeeDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            if (s.feeFen == 0L) "点击设置金额"
+                            else "${s.feeFen.toYuan()} 元（${if (s.feeIncome) "收入" else "支出"}，点击修改）",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (showFeeDialog) {
+                        MoneyInputDialog(
+                            title = "手续费",
+                            initialFen = s.feeFen,
+                            extraContent = {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    FilterChip(
+                                        selected = !s.feeIncome,
+                                        onClick = { vm.update { it.copy(feeIncome = false) } },
+                                        label = { Text("支出（从转出账户扣除）", maxLines = 1) },
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    FilterChip(
+                                        selected = s.feeIncome,
+                                        onClick = { vm.update { it.copy(feeIncome = true) } },
+                                        label = { Text("收入（返现到转出账户）", maxLines = 1) },
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                            },
+                            onConfirm = { fen -> vm.update { it.copy(feeFen = fen) }; showFeeDialog = false },
+                            onDismiss = { showFeeDialog = false },
+                        )
+                    }
                 }
                 Spacer(modifier = Modifier.height(8.dp))
             } else {
