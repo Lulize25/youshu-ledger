@@ -125,6 +125,7 @@ class TxnListViewModel(container: AppContainer) : ViewModel() {
             toAccountName = transaction.toAccountId?.let { accById[it]?.name },
             refundSum = refunds.sumOf { it.amount },
             attachmentCount = attachments.size,
+            fee = transaction.fee,
             backfill = backfill,
         )
     }

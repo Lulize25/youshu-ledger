@@ -16,8 +16,8 @@ android {
         applicationId = "com.youshu.ledger"
         minSdk = 28
         targetSdk = 36
-        versionCode = 31
-        versionName = "1.7.12"
+        versionCode = 32
+        versionName = "1.7.13"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }

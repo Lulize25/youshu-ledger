@@ -109,6 +109,7 @@ class AccountDetailViewModel(
         toAccountName = null,
         refundSum = refunds.sumOf { it.amount },
         attachmentCount = attachments.size,
+        fee = transaction.fee,
         backfill = transaction.type != TxnType.TRANSFER &&
             transaction.effectiveTimeMillis() < (ui.value.account?.effectiveEnableMillis() ?: Long.MIN_VALUE),
     )
