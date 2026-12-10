@@ -342,16 +342,21 @@ fun RecordScreen(
                         title = "手续费",
                         initialFen = s.feeFen,
                         extraContent = {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
                                 FilterChip(
                                     selected = !s.feeIncome,
                                     onClick = { vm.update { it.copy(feeIncome = false) } },
-                                    label = { Text("支出（从转出账户扣除）") },
+                                    label = { Text("支出（从转出账户扣除）", maxLines = 1) },
+                                    modifier = Modifier.weight(1f),
                                 )
                                 FilterChip(
                                     selected = s.feeIncome,
                                     onClick = { vm.update { it.copy(feeIncome = true) } },
-                                    label = { Text("收入（返现到转出账户）") },
+                                    label = { Text("收入（返现到转出账户）", maxLines = 1) },
+                                    modifier = Modifier.weight(1f),
                                 )
                             }
                         },

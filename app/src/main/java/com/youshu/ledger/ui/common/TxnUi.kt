@@ -63,6 +63,8 @@ data class TxnDisplay(
     val toAccountName: String?,
     val refundSum: Long,
     val attachmentCount: Int,
+    /** 转账手续费（分，带符号：<0 = 收入/返现） */
+    val fee: Long = 0,
     /** 补录：生效时刻（业务日期+时间）早于账户启用时刻（转账不判定） */
     val backfill: Boolean,
 )
@@ -97,6 +99,7 @@ fun TransactionWithDetails.toTxnDisplay(
         toAccountName = transaction.toAccountId?.let { accountById[it]?.name },
         refundSum = refunds.sumOf { it.amount },
         attachmentCount = attachments.size,
+        fee = transaction.fee,
         backfill = transaction.type != TxnType.TRANSFER && account != null &&
             transaction.effectiveTimeMillis() < account.effectiveEnableMillis(),
     )
@@ -148,7 +151,7 @@ fun DayHeader(group: DayGroup) {
  * 流水列表行（v1.7.9 起按 PPT 样式）：
  * 左侧图标（转账显示「转账」文字徽标）；右侧从上到下——具体时间 / 项目名称+金额（同一行）/
  * 账户行（普通：账户|分类路径＋该账户余额；转账：原账户→现账户＋两账户余额）/
- * 备注（省略号截断；展开后在原位显示完整内容，不下移）+ 展开箭头；展开显示各账户余额（两列排布）。
+ * 备注（省略号截断；展开后在原位显示完整内容，不下移；转账条目此行显示手续费）+ 展开箭头；展开显示各账户余额（两列排布）。
  * [balancesAfter] 为空（如单账户流水页）时不显示余额。
  */
 @Composable
@@ -265,10 +268,17 @@ fun TxnRow(
                     }
                 }
                 // 备注：始终在原位；展开后同位置显示完整内容（不隐藏、不下移），箭头固定顶部
+                // 转账条目不显示备注，改显示手续费（>0 支出 / <0 收入返现）
                 Row(verticalAlignment = Alignment.Top) {
-                    if (item.note.isNotBlank()) {
+                    val lineText: String = when {
+                        item.type == TxnType.TRANSFER && item.fee > 0 -> "手续费：${item.fee.toYuan()} 元"
+                        item.type == TxnType.TRANSFER && item.fee < 0 -> "手续费收入：${(-item.fee).toYuan()} 元"
+                        item.type == TxnType.TRANSFER -> ""
+                        else -> item.note
+                    }
+                    if (lineText.isNotBlank()) {
                         Text(
-                            text = item.note,
+                            text = lineText,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.outline,
                             maxLines = if (expanded) Int.MAX_VALUE else 1,
