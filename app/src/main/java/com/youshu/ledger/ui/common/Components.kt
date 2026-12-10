@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -161,6 +162,8 @@ fun MoneyInputDialog(
     allowNegative: Boolean = false,
     allowEmpty: Boolean = false,
     confirmText: String = "确定",
+    /** 额外面板（如转账手续费的 支出/收入 选择），显示在输入框上方 */
+    extraContent: (@Composable () -> Unit)? = null,
     onConfirm: (Long) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -178,6 +181,8 @@ fun MoneyInputDialog(
         title = { Text(title) },
         text = {
             Column {
+                extraContent?.invoke()
+                if (extraContent != null) Spacer(modifier = Modifier.height(8.dp))
                 OutlinedTextField(
                     value = text,
                     onValueChange = { text = it },

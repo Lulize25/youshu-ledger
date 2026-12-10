@@ -328,35 +328,33 @@ fun RecordScreen(
                     ) { id -> vm.update { it.copy(toAccountId = id) } }
                 }
                 Spacer(modifier = Modifier.height(8.dp))
-                // 手续费：方向（支出/收入）+ 金额（点击弹对话框）；收入 = 返现到转出账户（存库 fee 为负）
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    FilterChip(
-                        selected = !s.feeIncome,
-                        onClick = { vm.update { it.copy(feeIncome = false) } },
-                        label = { Text("支出") },
+                // 手续费（可选）：点击弹对话框，在对话框内选择支出/收入；收入 = 返现到转出账户（存库 fee 为负）
+                OutlinedButton(onClick = { showFeeDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        if (s.feeFen == 0L) "手续费（可选，点击设置）"
+                        else "手续费：${s.feeFen.toYuan()} 元（${if (s.feeIncome) "收入" else "支出"}，点击修改）",
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
-                    FilterChip(
-                        selected = s.feeIncome,
-                        onClick = { vm.update { it.copy(feeIncome = true) } },
-                        label = { Text("收入") },
-                    )
-                    OutlinedButton(onClick = { showFeeDialog = true }, modifier = Modifier.weight(1f)) {
-                        Text(
-                            if (s.feeFen == 0L) "手续费（可选，点击设置）"
-                            else "手续费：${s.feeFen.toYuan()} 元（点击修改）",
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
                 }
                 if (showFeeDialog) {
                     MoneyInputDialog(
-                        title = if (s.feeIncome) "手续费收入（返现到转出账户）" else "手续费（从转出账户扣除）",
+                        title = "手续费",
                         initialFen = s.feeFen,
+                        extraContent = {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FilterChip(
+                                    selected = !s.feeIncome,
+                                    onClick = { vm.update { it.copy(feeIncome = false) } },
+                                    label = { Text("支出（从转出账户扣除）") },
+                                )
+                                FilterChip(
+                                    selected = s.feeIncome,
+                                    onClick = { vm.update { it.copy(feeIncome = true) } },
+                                    label = { Text("收入（返现到转出账户）") },
+                                )
+                            }
+                        },
                         onConfirm = { fen -> vm.update { it.copy(feeFen = fen) }; showFeeDialog = false },
                         onDismiss = { showFeeDialog = false },
                     )

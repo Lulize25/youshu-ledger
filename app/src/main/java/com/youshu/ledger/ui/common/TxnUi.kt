@@ -148,7 +148,7 @@ fun DayHeader(group: DayGroup) {
  * 流水列表行（v1.7.9 起按 PPT 样式）：
  * 左侧图标（转账显示「转账」文字徽标）；右侧从上到下——具体时间 / 项目名称+金额（同一行）/
  * 账户行（普通：账户|分类路径＋该账户余额；转账：原账户→现账户＋两账户余额）/
- * 部分备注（省略号截断，展开时隐藏）+ 展开箭头；展开显示完整备注与各账户余额（两列排布）。
+ * 备注（省略号截断；展开后在原位显示完整内容，不下移）+ 展开箭头；展开显示各账户余额（两列排布）。
  * [balancesAfter] 为空（如单账户流水页）时不显示余额。
  */
 @Composable
@@ -264,21 +264,20 @@ fun TxnRow(
                         )
                     }
                 }
-                // 部分备注（省略号截断；展开后隐藏，展开区显示完整备注）+ 展开箭头
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (!expanded) {
+                // 备注：始终在原位；展开后同位置显示完整内容（不隐藏、不下移），箭头固定顶部
+                Row(verticalAlignment = Alignment.Top) {
+                    if (item.note.isNotBlank()) {
                         Text(
                             text = item.note,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.outline,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            maxLines = if (expanded) Int.MAX_VALUE else 1,
+                            overflow = if (expanded) TextOverflow.Clip else TextOverflow.Ellipsis,
                             modifier = Modifier
                                 .weight(1f)
                                 .padding(top = 2.dp),
                         )
                     } else {
-                        // 展开时占位，保证箭头位置不动
                         Spacer(modifier = Modifier.weight(1f))
                     }
                     IconButton(
@@ -293,20 +292,13 @@ fun TxnRow(
                         )
                     }
                 }
-                // 展开：完整备注 + 各账户余额
+                // 展开：各账户余额（两列排布）；备注保持原位，不再重复
                 if (expanded) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 2.dp),
                     ) {
-                        if (item.note.isNotBlank()) {
-                            Text(
-                                text = item.note,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
                         // 各账户余额：两列排布
                         balancesAfter?.toList()?.chunked(2)?.forEach { pairs ->
                             Row(
