@@ -5,7 +5,6 @@ import com.youshu.ledger.data.local.entity.AttachmentEntity
 import com.youshu.ledger.data.local.entity.RefundRecordEntity
 import com.youshu.ledger.data.local.entity.TransactionEntity
 import com.youshu.ledger.data.local.entity.TransactionWithDetails
-import com.youshu.ledger.data.local.entity.TxnRole
 import com.youshu.ledger.data.local.entity.TxnType
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -48,10 +47,6 @@ class BalanceCalculatorTest {
             businessDate = date, createdAt = today, note = "", categoryId = 20L,
             accountId = accountId, toAccountId = null,
         )
-
-    /** A钱条 / 报销条 = 带角色标记的收入流水（v1.7.2） */
-    private fun roleIncome(id: Long, amount: Long, role: TxnRole, date: Long = today, accountId: Long = 1L) =
-        income(id, amount, date, accountId).copy(entryRole = role)
 
     private fun transfer(id: Long, amount: Long, fee: Long = 0, out: Long = 1L, into: Long = 2L) =
         TransactionEntity(
@@ -99,12 +94,12 @@ class BalanceCalculatorTest {
         assertEquals(60_00, BalanceCalculator.netExpense(refunded.transaction, 40_00, 0))
     }
 
-    /** 验收用例 4：支出 100 + A钱条 40（v1.7.2 起 A钱 = 角色收入流水）→ 余额 −100 +40；净支出口径不变 */
+    /** 验收用例 4：支出 100 + A钱收入 40（v1.7.8 起 A钱 = 普通收入流水，经条目组关联）→ 余额 −100 +40；净支出口径不变 */
     @Test
     fun `case4 advance entry is an income transaction`() {
         val items = listOf(
             detail(expense(1, 100_00)),
-            detail(roleIncome(2, 40_00, TxnRole.ADVANCE)),
+            detail(income(2, 40_00)),
         )
         assertEquals(440_00, balance(*items.toTypedArray()))
         assertEquals(100_00, BalanceCalculator.netExpense(items[0].transaction, 0, 0))

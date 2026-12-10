@@ -1,5 +1,12 @@
 package com.youshu.ledger.ui.txns
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.DeleteOutline
@@ -25,6 +33,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,6 +53,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -87,6 +100,18 @@ fun TxnsScreen(
     var showFilters by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<TxnDisplay?>(null) }
 
+    // 下滑隐藏「记一笔」与顶部合计，上滑恢复
+    var controlsVisible by remember { mutableStateOf(true) }
+    val scrollConnection = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (available.y < -1) controlsVisible = false
+                else if (available.y > 1) controlsVisible = true
+                return Offset.Zero
+            }
+        }
+    }
+
     Scaffold(
         topBar = {
             // 顶栏只保留账本切换，右侧筛选按钮
@@ -100,19 +125,36 @@ fun TxnsScreen(
             )
         },
         snackbarHost = { SnackbarHost(snackbar) },
-    ) { padding ->
-        Column(modifier = Modifier.padding(padding)) {
-            // 页面总计：按当前筛选范围统计，留出呼吸空间，与下面的年月小计区分。
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+        floatingActionButton = {
+            AnimatedVisibility(
+                visible = controlsVisible,
+                enter = scaleIn(),
+                exit = scaleOut(),
             ) {
-                Text("当前流水合计", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline)
-                Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                    TotalAmount("收入", state.totalIncome, MaterialTheme.colorScheme.income)
-                    TotalAmount("支出", state.totalExpense, MaterialTheme.colorScheme.expense)
+                FloatingActionButton(onClick = onAdd) {
+                    Icon(Icons.Default.Add, contentDescription = "记一笔")
+                }
+            }
+        },
+    ) { padding ->
+        Column(modifier = Modifier.padding(padding).nestedScroll(scrollConnection)) {
+            // 页面总计：按当前筛选范围统计；随下滑隐藏、上滑恢复
+            AnimatedVisibility(
+                visible = controlsVisible,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut(),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text("当前流水合计", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline)
+                    Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                        TotalAmount("收入", state.totalIncome, MaterialTheme.colorScheme.income)
+                        TotalAmount("支出", state.totalExpense, MaterialTheme.colorScheme.expense)
+                    }
                 }
             }
 
