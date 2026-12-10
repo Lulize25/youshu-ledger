@@ -1,6 +1,9 @@
 package com.youshu.ledger.ui.common
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -8,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -26,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.youshu.ledger.data.local.entity.AccountEntity
 import com.youshu.ledger.data.local.entity.CategoryEntity
 import com.youshu.ledger.data.local.entity.TxnType
@@ -140,9 +145,10 @@ fun DayHeader(group: DayGroup) {
 }
 
 /**
- * 流水列表行（v1.6.4 起）：
- * 左侧分类图标；右侧从上到下——具体时间 / 项目名称+金额（同一行）/ 账户+分类路径+该账户余额 /
- * 部分备注（放不下省略号）+ 展开箭头；展开显示**完整备注**与「经过这步后」各账户余额（无说明文字）。
+ * 流水列表行（v1.7.9 起按 PPT 样式）：
+ * 左侧图标（转账显示「转账」文字徽标）；右侧从上到下——具体时间 / 项目名称+金额（同一行）/
+ * 账户行（普通：账户|分类路径＋该账户余额；转账：原账户→现账户＋两账户余额）/
+ * 部分备注（省略号截断，展开时隐藏）+ 展开箭头；展开显示完整备注与各账户余额（两列排布）。
  * [balancesAfter] 为空（如单账户流水页）时不显示余额。
  */
 @Composable
@@ -160,7 +166,19 @@ fun TxnRow(
     ) {
         // 顶部对齐：图标固定在展开前的位置，不随展开内容变高而移动
         Row(verticalAlignment = Alignment.Top) {
-            CategoryBadge(item.category, size = 44.dp)
+            if (item.type == TxnType.TRANSFER) {
+                // 转账：圆形徽标显示「转账」文字
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("转账", fontSize = 13.sp)
+                }
+            } else {
+                CategoryBadge(item.category, size = 44.dp)
+            }
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 // 具体时间
@@ -175,7 +193,7 @@ fun TxnRow(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = when (item.type) {
-                            TxnType.TRANSFER -> "${item.accountName} → ${item.toAccountName ?: ""}"
+                            TxnType.TRANSFER -> item.project.ifBlank { "转账" }
                             else -> item.project.ifBlank {
                                 item.category?.name ?: when (item.type) {
                                     TxnType.EXPENSE -> "支出"; TxnType.INCOME -> "收入"; TxnType.TRANSFER -> "转账"
@@ -191,7 +209,7 @@ fun TxnRow(
                     val sign = when (item.type) {
                         TxnType.EXPENSE -> "-"
                         TxnType.INCOME -> "+"
-                        TxnType.TRANSFER -> "⇄"
+                        TxnType.TRANSFER -> "↔"
                     }
                     val color = when (item.type) {
                         TxnType.EXPENSE -> MaterialTheme.colorScheme.expense
@@ -226,12 +244,20 @@ fun TxnRow(
                         modifier = Modifier.weight(1f),
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    val afterBalance = if (item.type != TxnType.TRANSFER && item.accountName.isNotBlank()) {
-                        balancesAfter?.get(item.accountName)
-                    } else null
-                    if (afterBalance != null) {
+                    // 右侧余额：普通=该账户余额；转账=两个账户余额「a | b」
+                    val balanceText = when {
+                        item.type == TxnType.TRANSFER -> {
+                            val a = balancesAfter?.get(item.accountName)
+                            val b = item.toAccountName?.let { balancesAfter?.get(it) }
+                            if (a != null && b != null) "${a.toYuan()} | ${b.toYuan()}" else null
+                        }
+                        item.accountName.isNotBlank() ->
+                            balancesAfter?.get(item.accountName)?.let { it.toYuan() + " 元" }
+                        else -> null
+                    }
+                    if (balanceText != null) {
                         Text(
-                            text = afterBalance.toYuan() + " 元",
+                            text = balanceText,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.outline,
                             maxLines = 1,
@@ -281,28 +307,39 @@ fun TxnRow(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        balancesAfter?.forEach { (name, bal) ->
+                        // 各账户余额：两列排布
+                        balancesAfter?.toList()?.chunked(2)?.forEach { pairs ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(vertical = 2.dp),
-                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(16.dp),
                             ) {
-                                Text(
-                                    name,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                Text(
-                                    bal.toYuan() + " 元",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.Medium,
-                                    color = if (bal < 0) MaterialTheme.colorScheme.expense
-                                    else MaterialTheme.colorScheme.onSurface,
-                                )
+                                pairs.forEach { (name, bal) ->
+                                    Row(
+                                        modifier = Modifier.weight(1f),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            name,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text(
+                                            bal.toYuan(),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.Medium,
+                                            color = if (bal < 0) MaterialTheme.colorScheme.expense
+                                            else MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                        )
+                                    }
+                                }
+                                repeat(2 - pairs.size) { Spacer(modifier = Modifier.weight(1f)) }
                             }
                         }
                     }

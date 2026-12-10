@@ -7,11 +7,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Wallet
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -201,14 +199,6 @@ fun LedgerNavHost(
                             label = { Text(item.label) },
                         )
                     }
-                }
-            }
-        },
-        floatingActionButton = {
-            // 账户页有自己的「新建账户」FAB，其余主页面显示全局「记一笔」
-            if (showBottomBar && currentRoute == Routes.TXNS) {
-                FloatingActionButton(onClick = { nav.navigate(Routes.RECORD) }) {
-                    Icon(Icons.Default.Add, contentDescription = "记一笔")
                 }
             }
         },

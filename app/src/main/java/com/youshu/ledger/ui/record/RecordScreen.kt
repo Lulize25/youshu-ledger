@@ -115,7 +115,7 @@ import java.io.File
  * 记一笔 / 编辑流水页。
  * 类型切换、金额键盘、分类搜索与两级网格（可加分类/二级分类）、账户选择、
  * 时间（日期+分钟，默认当前）、项目名称、备注、附件；
- * 支出流水提供退款区块；所有类型均可把已有流水关联到同一小组。
+ * 支出流水提供退款区块；非转账流水均可把已有流水关联到同一小组（转账除外，v1.7.9）。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -328,18 +328,34 @@ fun RecordScreen(
                     ) { id -> vm.update { it.copy(toAccountId = id) } }
                 }
                 Spacer(modifier = Modifier.height(8.dp))
-                // 手续费：点击弹金额对话框（金额输入统一走对话框）
-                OutlinedButton(onClick = { showFeeDialog = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        if (s.feeFen == 0L) "手续费（可选，点击设置）"
-                        else "手续费：${s.feeFen.toYuan()} 元（点击修改）",
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                // 手续费：方向（支出/收入）+ 金额（点击弹对话框）；收入 = 返现到转出账户（存库 fee 为负）
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    FilterChip(
+                        selected = !s.feeIncome,
+                        onClick = { vm.update { it.copy(feeIncome = false) } },
+                        label = { Text("支出") },
                     )
+                    FilterChip(
+                        selected = s.feeIncome,
+                        onClick = { vm.update { it.copy(feeIncome = true) } },
+                        label = { Text("收入") },
+                    )
+                    OutlinedButton(onClick = { showFeeDialog = true }, modifier = Modifier.weight(1f)) {
+                        Text(
+                            if (s.feeFen == 0L) "手续费（可选，点击设置）"
+                            else "手续费：${s.feeFen.toYuan()} 元（点击修改）",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
                 if (showFeeDialog) {
                     MoneyInputDialog(
-                        title = "手续费（从转出账户扣除）",
+                        title = if (s.feeIncome) "手续费收入（返现到转出账户）" else "手续费（从转出账户扣除）",
                         initialFen = s.feeFen,
                         onConfirm = { fen -> vm.update { it.copy(feeFen = fen) }; showFeeDialog = false },
                         onDismiss = { showFeeDialog = false },
@@ -367,9 +383,11 @@ fun RecordScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // ---- 退款与统一流水关联（所有流水类型可用） ----
-            ExpenseExtensionCard(vm, s, snackbar, scope, onEdit)
-            Spacer(modifier = Modifier.height(12.dp))
+            // ---- 退款与统一流水关联（转账无退款/关联；v1.7.9 起转账不显示本卡） ----
+            if (s.type != TxnType.TRANSFER) {
+                ExpenseExtensionCard(vm, s, snackbar, scope, onEdit)
+                Spacer(modifier = Modifier.height(12.dp))
+            }
 
             // ---- 附件 ----
             AttachmentSection(
@@ -517,12 +535,9 @@ private fun CategoryGrid(
                             selected = selectedId == item.id,
                             modifier = Modifier.weight(1f),
                         ) {
-                            if (tree.firstOrNull { it.first.id == item.id }?.second?.isEmpty() == true) {
-                                onSelect(item.id) // 无子分类：直接选中
-                            } else {
-                                expandedRootId = if (effectiveExpanded == item.id) null else item.id
-                                onSelect(item.id)
-                            }
+                            // 无论有无子分类都展开：无子分类时也显示「添加二级分类」按钮
+                            expandedRootId = if (effectiveExpanded == item.id) null else item.id
+                            onSelect(item.id)
                         }
                     }
                 }
@@ -532,7 +547,7 @@ private fun CategoryGrid(
         }
         // 第二级（展开；末尾「+」为新增子分类）
         effectiveExpanded?.let { rootId ->
-            tree.firstOrNull { it.first.id == rootId }?.second?.takeIf { it.isNotEmpty() }?.let { children ->
+            tree.firstOrNull { it.first.id == rootId }?.second?.let { children ->
                 Card(
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
